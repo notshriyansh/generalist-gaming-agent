@@ -1,0 +1,38 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+
+# Virtual environments
+.venv/
+venv/
+.venv-linux/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Environment variables
+.env
+.env.*
+
+# Model weights and datasets
+*.safetensors
+*.pt
+*.pth
+*.bin
+data/
+models/
+
+# Experiment outputs
+outputs/
+evaluation/results/*.mp4
+evaluation/results/*.png
+
+# IDE
+.vscode/
+.idea/
+
+# Generated experiment artifacts
+evaluation/results/

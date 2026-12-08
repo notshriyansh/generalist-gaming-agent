@@ -88,22 +88,6 @@ def analyze_direction(directory, actual_key):
             f"{velocity:+.2f} px/s"
         )
 
-    for previous, current in zip(measurements, measurements[1:]):
-        t1, x1 = previous
-        t2, x2 = current
-
-        dt = t2 - t1
-        if dt <= 0:
-            continue
-
-        dx = x2 - x1
-
-        print(
-            f"{t1:.2f}s -> {t2:.2f}s | "
-            f"dx={dx:+.1f}px | "
-            f"velocity={dx / dt:+.1f}px/s"
-        )
-
 
 if __name__ == "__main__":
     analyze_direction(ROOT / "right", "ArrowRight")

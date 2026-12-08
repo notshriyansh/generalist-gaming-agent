@@ -21,7 +21,7 @@ OUTPUT_DIR = Path(
 )
 
 FRAME_INTERVAL = 0.2
-FRAME_COUNT = 11
+FRAME_COUNT = 26
 START_TIME = 17.0
 
 PLAYER = {
@@ -147,13 +147,23 @@ def estimate_collision(track, player):
         y_interval[1],
     )
 
-    if exit_time < max(entry_time, 0.0):
+    if exit_time <= max(entry_time, 0.0):
         return None
 
     collision_time = max(entry_time, 0.0)
 
     if collision_time > PREDICTION_HORIZON:
         return None
+
+    print(
+        f"    DEBUG track={track['id']} "
+        f"relative=({relative_x:.1f}, {relative_y:.1f}) "
+        f"velocity=({relative_vx:.1f}, {relative_vy:.1f}) "
+        f"x_interval={x_interval} "
+        f"y_interval={y_interval} "
+        f"entry={entry_time:.3f} "
+        f"exit={exit_time:.3f}"
+    )
 
     return collision_time
 
@@ -172,6 +182,24 @@ def draw_box(draw, box, outline, width=2):
         width=width,
     )
 
+def is_valid_obstacle_motion(track):
+    """Check whether a track has plausible downward obstacle motion."""
+
+    if track["velocity_samples"] < 2:
+        return False
+
+    return track["vy"] >= 100
+
+
+def classify_obstacle_motion(track):
+    if track["velocity_samples"] < 2:
+        return "insufficient_data"
+
+    if track["vy"] < 100:
+        return "rejected_slow_motion"
+
+    return "plausible_downward_motion"
+
 
 def run_experiment():
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
@@ -188,6 +216,17 @@ def run_experiment():
 
         image = Image.open(path).convert("RGB")
         detections = detect_obstacles(path)
+
+        if 11 <= frame_index <= 16:
+            print(f"\nDetections in frame {frame_index:02d}:")
+
+            for detection_index, detection in enumerate(detections):
+                print(
+                    f"  detection={detection_index} "
+                    f"center=({detection['x']:.1f}, {detection['y']:.1f}) "
+                    f"size=({detection['width']}x{detection['height']}) "
+                    f"area={detection['area']}"
+                )
 
         candidates = []
 
@@ -226,6 +265,16 @@ def run_experiment():
             )
 
             matched_tracks.add(track_id)
+            if 13 <= frame_index <= 16:
+                print(
+                    f"  MATCH: track={track_id} "
+                    f"<- detection={detection_index} "
+                    f"center=({detections[detection_index]['x']:.1f}, "
+                    f"{detections[detection_index]['y']:.1f}) "
+                    f"size=({detections[detection_index]['width']}x"
+                    f"{detections[detection_index]['height']}) "
+                    f"missed_before={tracks[track_id]['missed_frames']}"
+                )
             matched_detections.add(detection_index)
 
         for track_id, track in list(tracks.items()):
@@ -244,6 +293,17 @@ def run_experiment():
 
             next_track_id += 1
 
+        if 13 <= frame_index <= 16:
+            for track_id in sorted(matched_tracks):
+                track = tracks[track_id]
+                print(
+                    f"  TRACK: id={track_id} "
+                    f"position=({track['x']:.1f}, {track['y']:.1f}) "
+                    f"velocity=({track['vx']}, {track['vy']}) "
+                    f"observations={track['observations']} "
+                    f"missed={track['missed_frames']}"
+                )
+
         tracks = {
             track_id: track
             for track_id, track in tracks.items()
@@ -257,7 +317,17 @@ def run_experiment():
         print(f"\nFrame {frame_index:02d} t={timestamp:.1f}s")
 
         for track_id, track in sorted(tracks.items()):
-            if track["velocity_samples"] < 2:
+            if track_id not in matched_tracks:
+                continue
+
+            if 11 <= frame_index <= 16:
+                print(
+                    f"  Track {track_id}: "
+                    f"motion={classify_obstacle_motion(track)}, "
+                    f"vx={track['vx']:.1f}, vy={track['vy']:.1f}"
+                )
+
+            if classify_obstacle_motion(track) != "plausible_downward_motion":
                 continue
 
             obstacle = {

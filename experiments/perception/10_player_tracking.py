@@ -7,11 +7,11 @@ from PIL import Image
 from off_line_vision import predict_position, update_track, create_track
 
 
-FRAME_DIR = Path("evaluation/results/motion_400ms_frames")
+FRAME_DIR = Path("evaluation/results/motion_1000ms_frames")
 
 ROI = {
-    "x_min": 200,
-    "x_max": 440,
+    "x_min": 0,
+    "x_max": 640,
     "y_min": 450,
     "y_max": 590,
 }
